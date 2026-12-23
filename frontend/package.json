@@ -1,0 +1,33 @@
+{
+  "name": "gig-task-manager",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web"
+  },
+  "dependencies": {
+    "@expo/vector-icons": "^15.0.2",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-community/datetimepicker": "9.2.1",
+    "@react-navigation/bottom-tabs": "^7.20.0",
+    "@react-navigation/native": "^7.2.3",
+    "@react-navigation/native-stack": "^7.18.0",
+    "@reduxjs/toolkit": "^2.11.2",
+    "expo": "~58.1.4",
+    "expo-sqlite": "~58.0.20",
+    "expo-status-bar": "~58.0.6",
+    "firebase": "^13.1.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-paper": "^5.15.0",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-web": "^0.21.4",
+    "react-redux": "^9.2.0"
+  },
+  "private": true
+}

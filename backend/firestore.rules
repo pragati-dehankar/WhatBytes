@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Assumed data model
+    //
+    // /users/{userId}
+    //   name: string (required, <= 100 chars; empty string allowed)
+    //   email: string (required, valid email, <= 254 chars, matches auth token email when present)
+    //   createdAt: timestamp (required, == request.time on create, immutable)
+    //
+    // /users/{userId}/tasks/{taskId}
+    //   title: string (required, 1..200 chars)
+    //   description: string (optional, <= 2000 chars)
+    //   dueDate: timestamp (required)
+    //   priority: string (required, 'low' | 'medium' | 'high')
+    //   isCompleted: bool (required)
+    //   createdAt: timestamp (optional, == request.time on create when present, immutable)
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() <= 254
+        && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data)
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['name', 'email', 'createdAt'])
+        && data.keys().hasOnly(['name', 'email', 'createdAt'])
+        && data.name is string
+        && data.name.size() <= 100
+        && isValidEmail(data.email)
+        && (!('email' in request.auth.token) || data.email == request.auth.token.email)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasAll(['title', 'dueDate', 'priority', 'isCompleted'])
+        && data.keys().hasOnly(['title', 'description', 'dueDate', 'priority', 'isCompleted', 'createdAt'])
+        && data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 200
+        && isValidOptionalString(data, 'description', 2000)
+        && data.dueDate is timestamp
+        && data.priority in ['low', 'medium', 'high']
+        && data.isCompleted is bool
+        && (!('createdAt' in data) || data.createdAt is timestamp);
+    }
+
+    match /users/{userId} {
+      allow read, delete: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && isValidUser(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidUser(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+
+      match /tasks/{taskId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidTask(request.resource.data)
+          && (!('createdAt' in request.resource.data) || request.resource.data.createdAt == request.time);
+        allow update: if isOwner(userId)
+          && isValidTask(request.resource.data)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt']);
+      }
+    }
+
+    // Default deny for all other paths.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
